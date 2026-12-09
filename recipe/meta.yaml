@@ -113,21 +113,86 @@ requirements:
     - xalan-c >=1.12,<1.13      # [not (arm64 or aarch64)]
     - xerces-c >=3.3.0,<3.4
   run:
-    # most shared libs come via host run_exports; list our asp packages + the
-    # runtime essentials + things without run_exports.
+    # Full runtime list, mirroring host and the USGS isis package. Do not trim
+    # to rely on run_exports: bullet (a metapackage) and gsl 2.6 add none, so
+    # a trimmed list installed fine but libisis could not load its bullet/gsl libs.
     - ale =1.2.0=asp*
     - usgscsm =2.0.2=asp*
     - spiceql =1.3.0=asp*
+    - aom
+    - armadillo 15.2.3          # [arm64]
+    - armadillo 15.2.7          # [osx and x86_64]
+    - armadillo 15.2.7          # [linux]
+    - blas
+    - libblas * *openblas*      # [aarch64]
+    - liblapack * *openblas*    # [aarch64]
+    - bullet 3.25
+    - bullet-cpp 3.25
+    - bz2file
+    - bzip2
     - cspice 67
     - csm 3.0.3.3
+    - curl >=8.14.1,<9
+    - eigen 3.4.0
+    - embree 3.13.0
+    - ffmpeg
+    - geos 3.14.1
+    - geotiff
+    - gdal 3.12.2
+    - libgdal 3.12.2
+    - gmp
+    - conda-forge::gsl >=2.6,<2.7
+    - hdf5 1.14.6
+    - highfive 3.2.0            # [arm64]
+    - highfive 3.3.0            # [osx and x86_64]
+    - highfive 3.3.0            # [linux]
+    - icu
+    - inja 3.5.0
+    - jama
+    - kalasiris
+    - krb5
+    - libboost 1.88.0
+    - libopencv 4.12.0
+    - libpng >=1.6.34,<1.7
+    - libprotobuf 6.31.1
+    - libtiff >=4.5,<4.8
+    - libxml2
+    - mesalib
+    - mkl                       # [not (arm64 or aarch64)]
+    - mysql
+    - mysql-connector-c         # [not (arm64 or aarch64)]
+    - nanoflann >=1.4.2,<1.5
+    - nlohmann_json =3.11.2
+    - nn                        # [not aarch64]
+    - nn 1.86.0 h86ecc28_2003   # [aarch64]
+    - minizip =4.0.10
+    - opencv 4.12.0
+    - openssl >=3.5,<4
+    - pcl 1.15.1
+    - pdal >=2.8.4,<3
+    - plio >=1.6.3
+    - protobuf 6.31.1
     - python 3.13
+    - qhull
+    - qt6-main 6.10.2
+    - qt6-multimedia
+    - qwt =6.3.0
     - spiceypy >=6,<7
+    - sqlite >=3.46.0,<4
+    - suitesparse <7.7.0
+    - superlu
+    - tnt
+    - x264
+    - xalan-c >=1.12,<1.13      # [not (arm64 or aarch64)]
+    - xerces-c >=3.3.0,<3.4
 
 test:
   commands:
     - test -e $PREFIX/bin/isisimport && ls $PREFIX/lib/libisis*${SHLIB_EXT}   # [unix] (lib is libisis10.dylib, not libisis.dylib)
     - test -e $PREFIX/include/isis/Isis.h        # [unix]
     - test -e $PREFIX/bin/isisimport             # [unix]
+    # Every lib libisis links must resolve from the run deps alone.
+    - "! ldd $PREFIX/lib/libisis.so | grep 'not found'"   # [linux]
 
 about:
   home: https://github.com/DOI-USGS/ISIS3

@@ -1,28 +1,23 @@
-{% set version = "10.0.0" %}
+{% set version = "2026.12.07" %}
 
 package:
   name: isis
   version: {{ version }}
 
-# ASP build: source = OUR fork oleg-alexandrov/ISIS3, branch try_5955 = PR
-# DOI-USGS/ISIS3#6046 (rebased on dev) @ 4f24a9ac5. Carries Chandrayaan-2
-# non-nadir + KPLO ShadowCam, beyond what USGS has published. NOT upstream.
+# ASP 3.8.0 build: upstream DOI-USGS/ISIS3 dev @ eb5aafb (2026-12-07). Has all our
+# merged ISIS work (6046 Chandrayaan-2, 6071, 6079, 6102, 6134, 6180). The version
+# is the dev commit date, as USGS names its weekly dev label builds (the code still
+# says 10.0.0 beta). Built against our exact ale, usgscsm and nonfree opencv builds,
+# and the shared pin set of the 3.8.0 release (pins_3.8.0.yaml).
 source:
-  git_url: https://github.com/oleg-alexandrov/ISIS3.git
-  git_rev: 4f24a9ac5e51c736ba8822f9e3402ea26c721405
+  git_url: https://github.com/DOI-USGS/ISIS3.git
+  git_rev: eb5aafb0155c88f20242067908c704d4248558e0
 
 build:
-  number: 5
-  string: asp_5_{{ target_platform | replace("-", "_") }}          # glibc floor fix (re-add stdlib pin)
+  number: 1
+  string: ngt3.8.0_{{ target_platform | replace("-", "_") }}_{{ PKG_BUILDNUM }}
   skip: true  # [win]
 
-# Deps PINNED HARD to isis_dev's exact versions (Oleg) so the built isis
-# installs cleanly into isis_dev (private channel, no external conflict). This
-# is the ISIS 10.x environment.yml spec, minus docs/test/coverage tools
-# (barebones: no tests, no docs, no JP2/Kakadu) and with our asp
-# ale/usgscsm/spiceql. Non-arm deps (mkl, mysql-connector-c, xalan-c) marked
-# # [not arm64] = linux + osx-64 (ISIS environment.yml has them; only
-# environment_arm.yml drops them). armadillo/highfive pinned per-arch.
 requirements:
   build:
     - {{ compiler('cxx') }}
@@ -31,20 +26,25 @@ requirements:
     - ninja >=1.10,<1.11
     - make
     - swig
-    - doxygen   # ISIS CMakeLists.txt find_program(DOXYGEN) is REQUIRED even with buildDocs=OFF
+    # ISIS CMakeLists.txt find_program(DOXYGEN) is REQUIRED even with buildDocs=OFF.
+    - doxygen
   host:
-    - ale =1.2.0=asp*                 # our asp build (channel priority picks asp_*)
-    - usgscsm =2.0.2=asp*             # our asp build
-    - spiceql =1.3.0=asp*             # our asp build
-    - aom
-    - armadillo 15.2.3          # [arm64]
-    - armadillo 15.2.7          # [osx and x86_64]
-    - armadillo 15.2.7          # [linux]
+    - ale =2.0.0=ngt3.8.0_*
+    - usgscsm =2.1.0=ngt3.8.0_*
+    - spiceql 1.9.0 py313h3e13933_0      # [linux and x86_64]
+    - spiceql 1.9.0 py313h7ad77a4_0      # [aarch64]
+    - spiceql 1.9.0 py313h336ce23_0      # [osx and x86_64]
+    - spiceql 1.9.0 py313hada9f9b_0      # [osx and arm64]
+    - libopencv =4.12.0=ngt3.8.0_*
+    - opencv =4.12.0=ngt3.8.0_*
+    - aom 3.9.*
+    - armadillo 15.6.2
     - blas
-    # aarch64: force openblas - conda-forge default blas here is blis, whose
-    # aarch64 2.0 build aborts at runtime in a virtualized VM (bli_gks.c MC/MR).
-    - libblas * *openblas*      # [aarch64]
-    - liblapack * *openblas*    # [aarch64]
+    # openblas everywhere: with the blis variant libisis records NEEDED libblis.so.4,
+    # which a normal install (openblas) lacks. blis 2.0 also aborts on aarch64 VMs.
+    - libblas * *openblas
+    - libcblas * *openblas
+    - liblapack * *openblas
     - bullet 3.25
     - bz2file
     - bzip2
@@ -53,81 +53,86 @@ requirements:
     - curl >=8.14.1,<9
     - eigen 3.4.0
     - embree 3.13.0
-    - ffmpeg
+    - ffmpeg 8.0.1
     - geos 3.14.1
-    - geotiff
+    - geotiff 1.7.*
     - gdal 3.12.2
     - libgdal 3.12.2
+    - libgdal-arrow-parquet 3.12.2
     - gmp
-    - conda-forge::gsl >=2.6,<2.7
+    - gsl 2.6
     - hdf5 1.14.6
-    - highfive 3.2.0            # [arm64]
-    - highfive 3.3.0            # [osx and x86_64]
-    - highfive 3.3.0            # [linux]
-    - icu
-    - inja 3.5.0
+    - highfive 3.3.0
+    - icu 78.3
+    - inja
     - jama
     - kalasiris
     - krb5
     - libboost 1.88.0
-    - libopencv 4.12.0
-    - libpng >=1.6.34,<1.7
+    - libpng 1.6.*
     - libprotobuf 6.31.1
-    - libtiff >=4.5,<4.8
+    - libtiff 4.7.2
+    - libxml2
+    - mesalib 26.3.1                     # [linux]
+    - mesalib 25.2.8                     # [osx]
+    - mkl 2026.*                         # [linux and x86_64]
+    - mkl 2020.*                         # [osx and x86_64]
+    - mysql
+    - mysql-connector-c 6.1.11           # [x86_64]
+    - nanoflann >=1.4.2,<1.5
+    - nlohmann_json 3.11.2
+    - nn                                 # [not aarch64]
+    - nn 1.86.0 h86ecc28_2003            # [aarch64]
+    - minizip 4.0.10
+    - openssl 3.6.*
+    - pcl 1.15.1
+    - pdal 2.10.0
+    - plio >=1.6.3
+    - protobuf 6.31.1
+    - python 3.13.*
+    - qhull 2020.2
+    - qt6-main 6.10.2
+    - qt6-multimedia 6.10.2
+    - qwt 6.3.*
+    - spiceypy >=6,<7
+    - sqlite 3.54.*
+    - suitesparse 5.10.1
+    - superlu 7.0.1                      # [linux]
+    - superlu 7.0.0                      # [osx]
+    - tnt
+    - x264
+    - x265
+    - xalan-c 1.12.*                     # [x86_64]
+    - xerces-c 3.3.0
+    - xorg-kbproto
+    - xorg-libice
+    - xorg-libsm
+    - xorg-libx11
+    - xorg-libxi
     - libvulkan-headers
-    - libxml2
-    - mesalib
-    # linux Qt6/OpenGL needs the EGL/GL dev headers (OPENGL_EGL_INCLUDE_DIR);
-    # osx uses a different GL path so it does not need these.
-    - libgl-devel               # [linux]
-    - libegl-devel              # [linux]
-    - libopengl-devel           # [linux]
-    - mkl                       # [not (arm64 or aarch64)]
-    - mysql
-    - mysql-connector-c         # [not (arm64 or aarch64)]
-    - nanoflann >=1.4.2,<1.5
-    - nlohmann_json =3.11.2
-    - nn                        # [not aarch64]
-    # aarch64: our nasa-channel nn h920789f_2003 is NON-PIC (triangle.o uses
-    # direct ADRP for global plus1mod3/minus1mod3) and breaks the libisis.so
-    # link. conda-forge's h86ecc28_2003 is PIC (GOT-indirect). Pin to it.
-    - nn 1.86.0 h86ecc28_2003   # [aarch64]
-    - minizip =4.0.10
-    - opencv 4.12.0
-    - openssl >=3.5,<4
-    - pcl 1.15.1
-    - pdal >=2.8.4,<3
-    - plio >=1.6.3
-    - protobuf 6.31.1
-    - python 3.13
-    - qhull
-    - qt6-main 6.10.2
-    - qt6-multimedia
-    - qwt =6.3.0
-    - spiceypy >=6,<7
-    - sqlite >=3.46.0,<4
-    - suitesparse <7.7.0
-    - superlu
-    - tnt
-    - x264
-    - xalan-c >=1.12,<1.13      # [not (arm64 or aarch64)]
-    - xerces-c >=3.3.0,<3.4
+    - libgl-devel                        # [linux]
+    - libegl-devel                       # [linux]
+    - libopengl-devel                    # [linux]
   run:
-    # Full runtime list, mirroring host and the USGS isis package. Do not trim
-    # to rely on run_exports: bullet (a metapackage) and gsl 2.6 add none, so
-    # a trimmed list installed fine but libisis could not load its bullet/gsl libs.
-    - ale =1.2.0=asp*
-    - usgscsm =2.0.2=asp*
-    - spiceql =1.3.0=asp*
-    - aom
-    - armadillo 15.2.3          # [arm64]
-    - armadillo 15.2.7          # [osx and x86_64]
-    - armadillo 15.2.7          # [linux]
+    # Full runtime list, mirroring host. Do not trim to rely on run_exports: bullet
+    # (a metapackage) and gsl add none, and libisis then fails to load them.
+    - ale =2.0.0=ngt3.8.0_*
+    - usgscsm =2.1.0=ngt3.8.0_*
+    - spiceql 1.9.0 py313h3e13933_0      # [linux and x86_64]
+    - spiceql 1.9.0 py313h7ad77a4_0      # [aarch64]
+    - spiceql 1.9.0 py313h336ce23_0      # [osx and x86_64]
+    - spiceql 1.9.0 py313hada9f9b_0      # [osx and arm64]
+    - libopencv =4.12.0=ngt3.8.0_*
+    - opencv =4.12.0=ngt3.8.0_*
+    - aom 3.9.*
+    - armadillo 15.6.2
     - blas
-    - libblas * *openblas*      # [aarch64]
-    - liblapack * *openblas*    # [aarch64]
+    # openblas everywhere: with the blis variant libisis records NEEDED libblis.so.4,
+    # which a normal install (openblas) lacks. blis 2.0 also aborts on aarch64 VMs.
+    - libblas * *openblas
+    - libcblas * *openblas
+    - liblapack * *openblas
     - bullet 3.25
-    - bullet-cpp 3.25
     - bz2file
     - bzip2
     - cspice 67
@@ -135,69 +140,77 @@ requirements:
     - curl >=8.14.1,<9
     - eigen 3.4.0
     - embree 3.13.0
-    - ffmpeg
+    - ffmpeg 8.0.1
     - geos 3.14.1
-    - geotiff
+    - geotiff 1.7.*
     - gdal 3.12.2
     - libgdal 3.12.2
+    - libgdal-arrow-parquet 3.12.2
     - gmp
-    - conda-forge::gsl >=2.6,<2.7
+    - gsl 2.6
     - hdf5 1.14.6
-    - highfive 3.2.0            # [arm64]
-    - highfive 3.3.0            # [osx and x86_64]
-    - highfive 3.3.0            # [linux]
-    - icu
-    - inja 3.5.0
+    - highfive 3.3.0
+    - icu 78.3
+    - inja
     - jama
     - kalasiris
     - krb5
     - libboost 1.88.0
-    - libopencv 4.12.0
-    - libpng >=1.6.34,<1.7
+    - libpng 1.6.*
     - libprotobuf 6.31.1
-    - libtiff >=4.5,<4.8
+    - libtiff 4.7.2
     - libxml2
-    - mesalib
-    - mkl                       # [not (arm64 or aarch64)]
+    - mesalib 26.3.1                     # [linux]
+    - mesalib 25.2.8                     # [osx]
+    - mkl 2026.*                         # [linux and x86_64]
+    - mkl 2020.*                         # [osx and x86_64]
     - mysql
-    - mysql-connector-c         # [not (arm64 or aarch64)]
+    - mysql-connector-c 6.1.11           # [x86_64]
     - nanoflann >=1.4.2,<1.5
-    - nlohmann_json =3.11.2
-    - nn                        # [not aarch64]
-    - nn 1.86.0 h86ecc28_2003   # [aarch64]
-    - minizip =4.0.10
-    - opencv 4.12.0
-    - openssl >=3.5,<4
+    - nlohmann_json 3.11.2
+    - nn                                 # [not aarch64]
+    - nn 1.86.0 h86ecc28_2003            # [aarch64]
+    - minizip 4.0.10
+    - openssl 3.6.*
     - pcl 1.15.1
-    - pdal >=2.8.4,<3
+    - pdal 2.10.0
     - plio >=1.6.3
     - protobuf 6.31.1
-    - python 3.13
-    - qhull
+    - python 3.13.*
+    - qhull 2020.2
     - qt6-main 6.10.2
-    - qt6-multimedia
-    - qwt =6.3.0
+    - qt6-multimedia 6.10.2
+    - qwt 6.3.*
     - spiceypy >=6,<7
-    - sqlite >=3.46.0,<4
-    - suitesparse <7.7.0
-    - superlu
+    - sqlite 3.54.*
+    - suitesparse 5.10.1
+    - superlu 7.0.1                      # [linux]
+    - superlu 7.0.0                      # [osx]
     - tnt
     - x264
-    - xalan-c >=1.12,<1.13      # [not (arm64 or aarch64)]
-    - xerces-c >=3.3.0,<3.4
+    - x265
+    - xalan-c 1.12.*                     # [x86_64]
+    - xerces-c 3.3.0
+    - xorg-kbproto
+    - xorg-libice
+    - xorg-libsm
+    - xorg-libx11
+    - xorg-libxi
+    - bullet-cpp 3.25
+    - rclone
 
 test:
   commands:
-    - test -e $PREFIX/bin/isisimport && ls $PREFIX/lib/libisis*${SHLIB_EXT}   # [unix] (lib is libisis10.dylib, not libisis.dylib)
-    - test -e $PREFIX/include/isis/Isis.h        # [unix]
-    - test -e $PREFIX/bin/isisimport             # [unix]
+    - test -e $PREFIX/bin/isisimport
+    - ls $PREFIX/lib/libisis*${SHLIB_EXT}
+    - test -e $PREFIX/include/isis/Isis.h
     # Every lib libisis links must resolve from the run deps alone.
     - "! ldd $PREFIX/lib/libisis.so | grep 'not found'"   # [linux]
 
 about:
   home: https://github.com/DOI-USGS/ISIS3
   license: CC0-1.0
-  summary: USGS ISIS, ASP build (PR #6046 - Chandrayaan-2 non-nadir + KPLO ShadowCam)
+  summary: USGS ISIS, ASP build of the dev branch
   dev_url: https://github.com/DOI-USGS/ISIS3
 
 extra:

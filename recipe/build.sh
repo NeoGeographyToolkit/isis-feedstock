@@ -16,6 +16,7 @@ cmake                                                 \
     -Dpybindings=OFF                                  \
     -DbuildDocs=OFF                                   \
     -DbuildTests=OFF                                  \
+    -DbuildCoverage=OFF                               \
     -DBUILD_CORE_TESTS=OFF                            \
     -DSENSOR_UTILITIES_BUILD_TESTS=OFF                \
     -DCMAKE_BUILD_TYPE=Release                        \

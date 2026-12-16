@@ -26,6 +26,8 @@ requirements:
     - ninja >=1.10,<1.11
     - make
     - swig
+    # ISIS configure fetches the psmrts submodule with git (FetchContent).
+    - git
     # ISIS CMakeLists.txt find_program(DOXYGEN) is REQUIRED even with buildDocs=OFF.
     - doxygen
   host:

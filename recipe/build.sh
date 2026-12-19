@@ -29,3 +29,32 @@ cmake                                                 \
 # linux-aarch64 docker VM) do not OOM with one g++ per core.
 ninja -j ${CPU_COUNT:-4} install
 
+
+# Set ISISROOT on environment activation, as ISIS PR 6180 does in the USGS ISIS
+# recipe (recipe/build.sh there). Not in the isis build of the ASP 3.8.0
+# release, which is why stereo-pipeline ships the same hook for now.
+mkdir -p "$PREFIX/etc/conda/activate.d" "$PREFIX/etc/conda/deactivate.d"
+cat > "$PREFIX/etc/conda/activate.d/isisroot.sh" <<'EOS'
+#!/usr/bin/env sh
+export ISISROOT=$CONDA_PREFIX
+EOS
+cat > "$PREFIX/etc/conda/deactivate.d/isisroot.sh" <<'EOS'
+#!/usr/bin/env sh
+unset ISISROOT
+EOS
+cat > "$PREFIX/etc/conda/activate.d/isisroot.csh" <<'EOS'
+#!/usr/bin/env csh
+setenv ISISROOT $CONDA_PREFIX
+EOS
+cat > "$PREFIX/etc/conda/deactivate.d/isisroot.csh" <<'EOS'
+#!/usr/bin/env csh
+unsetenv ISISROOT
+EOS
+cat > "$PREFIX/etc/conda/activate.d/isisroot.fish" <<'EOS'
+#!/usr/bin/env fish
+set -gx ISISROOT $CONDA_PREFIX
+EOS
+cat > "$PREFIX/etc/conda/deactivate.d/isisroot.fish" <<'EOS'
+#!/usr/bin/env fish
+set -e ISISROOT
+EOS
